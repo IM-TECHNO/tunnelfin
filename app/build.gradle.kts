@@ -67,6 +67,9 @@ android {
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+
+            // Installs next to the official Jellyfin app instead of clashing with its signature
+            applicationIdSuffix = ".tunnelfin"
         }
 
         getByName("debug") {
@@ -150,6 +153,8 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.webkit)
     implementation(libs.modernandroidpreferences)
+    implementation(libs.zxing.embedded)
+    implementation(libs.zxing.core)
 
     // Jetpack Compose
     implementation(libs.bundles.compose)

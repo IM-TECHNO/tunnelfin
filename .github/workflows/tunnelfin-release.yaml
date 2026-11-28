@@ -25,12 +25,38 @@ jobs:
           java-version-file: .tools-versions
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Assemble libre debug APK
-        run: ./gradlew assembleLibreDebug
+      - name: Check signing secrets
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is not set. Add it under Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+          done
+      - name: Decode keystore
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+        run: echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/tunnelfin.jks"
+      - name: Assemble signed libre release APK
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/tunnelfin.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m" assembleLibreRelease
+      - name: Verify signature
+        run: |
+          APK=$(find app/build/outputs/apk/libre/release -name "*.apk" | head -n 1)
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" | head -n 5
       - name: Collect APK
         run: |
           mkdir -p build/tunnelfin
-          find app/build/outputs/apk/libre/debug -name "*.apk" -exec cp "{}" build/tunnelfin/tunnelfin-${GITHUB_REF_NAME:-manual}.apk \;
+          find app/build/outputs/apk/libre/release -name "*.apk" -exec cp "{}" build/tunnelfin/${GITHUB_REF_NAME:-tunnelfin-manual}.apk \;
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
