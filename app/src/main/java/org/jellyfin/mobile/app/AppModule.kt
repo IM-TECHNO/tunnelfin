@@ -20,6 +20,7 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.TsExtractor
 import androidx.work.WorkManager
 import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
@@ -63,8 +64,14 @@ private const val TS_SEARCH_PACKETS = 1800
 
 val applicationModule = module {
     single { AppPreferences(androidApplication()) }
-    single { OkHttpClient() }
-    single { ImageLoader(androidApplication()) }
+    single { CustomHeaders(get()) }
+    single { OkHttpClient.Builder().addInterceptor(CustomHeadersInterceptor(get())).build() }
+    single {
+        val okHttpClient: OkHttpClient = get()
+        ImageLoader.Builder(androidApplication())
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient })) }
+            .build()
+    }
     single { PermissionRequestHelper() }
     single { RemoteVolumeProvider(get()) }
     single(named(PLAYER_EVENT_CHANNEL)) { Channel<PlayerEvent>() }
@@ -72,7 +79,7 @@ val applicationModule = module {
     single { AssHandler(AssRenderType.OVERLAY_OPEN_GL) }
 
     // Controllers
-    single { ApiClientController(get(), get(), get(), get(), get()) }
+    single { ApiClientController(get(), get(), get(), get(), get(), get()) }
 
     // Event handlers and channels
     single { ActivityEventHandler(get()) }
@@ -91,7 +98,7 @@ val applicationModule = module {
     fragment { PlayerFragment() }
 
     // Connection helper
-    single { ConnectionHelper(get(), get()) }
+    single { ConnectionHelper(get(), get(), get()) }
 
     // Media player helpers
     single { MediaSourceResolver(get()) }
@@ -116,6 +123,7 @@ val applicationModule = module {
     single<DataSource.Factory> {
         val context: Context = get()
         val apiClient: ApiClient = get()
+        val customHeaders: CustomHeaders = get()
 
         val baseDataSourceFactory = DefaultHttpDataSource.Factory().apply {
             setUserAgent(Util.getUserAgent(context, Constants.APP_INFO_NAME))
@@ -130,6 +138,8 @@ val applicationModule = module {
             val baseUrlAuthority = apiClient.baseUrl?.toUri()?.authority
 
             if (dataSpec.uri.authority == baseUrlAuthority) {
+                // Custom headers (e.g. Cloudflare Access service token) are sent first so they can't override Authorization
+                customHeaders.allowUrl(apiClient.baseUrl)
                 val authorizationHeaderString = AuthorizationHeaderBuilder.buildHeader(
                     clientName = apiClient.clientInfo.name,
                     clientVersion = apiClient.clientInfo.version,
@@ -138,7 +148,9 @@ val applicationModule = module {
                     accessToken = apiClient.accessToken,
                 )
 
-                dataSpec.withRequestHeaders(hashMapOf("Authorization" to authorizationHeaderString))
+                val requestHeaders = HashMap<String, String>(customHeaders.headersFor(dataSpec.uri.host))
+                requestHeaders["Authorization"] = authorizationHeaderString
+                dataSpec.withRequestHeaders(requestHeaders)
             } else {
                 dataSpec
             }

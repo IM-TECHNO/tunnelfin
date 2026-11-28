@@ -89,6 +89,13 @@
     <string name="external_player_unknown_error">Unknown error in external player. Playback tracking disabled.</string>
 
     <string name="activity_name_settings">Jellyfin Settings</string>
+    <string name="pref_category_connection">Connection</string>
+    <string name="pref_cf_client_id">Cloudflare Access client ID</string>
+    <string name="pref_cf_client_id_summary">Service token ID (CF-Access-Client-Id), for servers behind Cloudflare Access</string>
+    <string name="pref_cf_client_secret">Cloudflare Access client secret</string>
+    <string name="pref_cf_client_secret_summary">Service token secret (CF-Access-Client-Secret)</string>
+    <string name="pref_custom_headers">Custom HTTP headers</string>
+    <string name="pref_custom_headers_summary">Sent to your server only. Format: Name: value, separate multiple headers with ||</string>
     <string name="pref_category_music_player">Music player</string>
     <string name="pref_music_notification_always_dismissible_title">Dismissible player notification</string>
     <string name="pref_music_notification_always_dismissible_summary_off">The notification can only be dismissed when playback is paused</string>

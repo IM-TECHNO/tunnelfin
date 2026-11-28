@@ -22,10 +22,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewAssetLoader.AssetsPathHandler
 import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.launch
 import org.jellyfin.mobile.MainViewModel
 import org.jellyfin.mobile.R
 import org.jellyfin.mobile.app.AppPreferences
+import org.jellyfin.mobile.app.CustomHeaders
+import org.jellyfin.mobile.app.buildHeaderInjectionScript
+import org.jellyfin.mobile.app.resolveStartUrl
+import okhttp3.OkHttpClient
 import org.jellyfin.mobile.bridge.ExternalPlayer
 import org.jellyfin.mobile.bridge.MediaSegments
 import org.jellyfin.mobile.bridge.NativeInterface
@@ -52,6 +57,8 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClient.FileChooserListener {
     val appPreferences: AppPreferences by inject()
     private val mainViewModel: MainViewModel by activityViewModel()
+    private val customHeaders: CustomHeaders by inject()
+    private val okHttpClient: OkHttpClient by inject()
     private val webappFunctionChannel: WebappFunctionChannel by inject()
     private lateinit var assetsPathHandler: AssetsPathHandler
     private lateinit var jellyfinWebViewClient: JellyfinWebViewClient
@@ -92,6 +99,8 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
             server,
             assetsPathHandler,
             mainViewModel,
+            customHeaders,
+            okHttpClient,
         ) {
             override fun onConnectedToWebapp() {
                 val webViewBinding = webViewBinding ?: return
@@ -190,9 +199,21 @@ class WebViewFragment : Fragment(), BackPressInterceptor, JellyfinWebChromeClien
         addJavascriptInterface(externalPlayer, "ExternalPlayer")
         addJavascriptInterface(mediaSegments, "MediaSegments")
 
-        loadUrl("${server.hostname.trimEnd('/')}/")
+        val serverUrl = "${server.hostname.trimEnd('/')}/"
         postDelayed(timeoutRunnable, Constants.INITIAL_CONNECTION_TIMEOUT)
         postDelayed(showLoadingContainerRunnable, Constants.SHOW_PROGRESS_BAR_DELAY)
+
+        // Authenticate against a gateway (e.g. Cloudflare Access) first, if custom headers are configured
+        viewLifecycleOwner.lifecycleScope.launch {
+            val startUrl = resolveStartUrl(customHeaders, okHttpClient, serverUrl)
+            val startUri = Uri.parse(startUrl)
+            val headers = customHeaders.headersFor(startUri.host)
+            if (headers.isNotEmpty() && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                val origin = "${startUri.scheme}://${startUri.authority}"
+                WebViewCompat.addDocumentStartJavaScript(this@initialize, buildHeaderInjectionScript(headers), setOf(origin))
+            }
+            loadUrl(startUrl, headers)
+        }
     }
 
     private fun showOutdatedWebViewDialog(webView: WebView) {

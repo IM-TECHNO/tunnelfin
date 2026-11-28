@@ -18,6 +18,7 @@ class ApiClientController(
     private val apiClient: ApiClient,
     private val serverDao: ServerDao,
     private val userDao: UserDao,
+    private val customHeaders: CustomHeaders,
 ) {
     private val baseDeviceInfo: DeviceInfo
         get() = jellyfin.options.deviceInfo!!
@@ -29,6 +30,7 @@ class ApiClientController(
         appPreferences.currentServerId = withContext(Dispatchers.IO) {
             serverDao.getServerByHostname(hostname)?.id ?: serverDao.insert(hostname)
         }
+        customHeaders.allowUrl(hostname)
         apiClient.update(baseUrl = hostname)
     }
 
@@ -78,6 +80,7 @@ class ApiClientController(
     }
 
     private fun configureApiClientServer(server: ServerEntity?) {
+        customHeaders.allowUrl(server?.hostname)
         apiClient.update(baseUrl = server?.hostname)
     }
 
@@ -99,6 +102,7 @@ class ApiClientController(
     fun getApiClient(server: Long, user: Long): ApiClient {
         val serverUser = userDao.getServerUser(server, user) ?: error("Invalid server user combination (server=$server, user=$user)")
 
+        customHeaders.allowUrl(serverUser.server.hostname)
         return jellyfin.createApi(
             baseUrl = serverUser.server.hostname,
             accessToken = serverUser.user.accessToken,

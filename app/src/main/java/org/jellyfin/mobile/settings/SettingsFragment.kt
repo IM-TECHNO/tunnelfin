@@ -16,6 +16,7 @@ import de.Maxr1998.modernpreferences.helpers.checkBox
 import de.Maxr1998.modernpreferences.helpers.defaultOnCheckedChange
 import de.Maxr1998.modernpreferences.helpers.defaultOnClick
 import de.Maxr1998.modernpreferences.helpers.defaultOnSelectionChange
+import de.Maxr1998.modernpreferences.helpers.editText
 import de.Maxr1998.modernpreferences.helpers.onClick
 import de.Maxr1998.modernpreferences.helpers.pref
 import de.Maxr1998.modernpreferences.helpers.screen
@@ -252,6 +253,21 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
                 }
             }
         }
+        categoryHeader(PREF_CATEGORY_CONNECTION) {
+            titleRes = R.string.pref_category_connection
+        }
+        editText(Constants.PREF_CF_CLIENT_ID) {
+            titleRes = R.string.pref_cf_client_id
+            summaryRes = R.string.pref_cf_client_id_summary
+        }
+        editText(Constants.PREF_CF_CLIENT_SECRET) {
+            titleRes = R.string.pref_cf_client_secret
+            summaryRes = R.string.pref_cf_client_secret_summary
+        }
+        editText(Constants.PREF_CUSTOM_HEADERS) {
+            titleRes = R.string.pref_custom_headers
+            summaryRes = R.string.pref_custom_headers_summary
+        }
         categoryHeader(PREF_CATEGORY_DOWNLOADS) {
             titleRes = R.string.pref_category_downloads
         }
@@ -294,6 +310,7 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
     companion object {
         const val PREF_CATEGORY_MUSIC_PLAYER = "pref_category_music"
         const val PREF_CATEGORY_VIDEO_PLAYER = "pref_category_video"
+        const val PREF_CATEGORY_CONNECTION = "pref_category_connection"
         const val PREF_CATEGORY_DOWNLOADS = "pref_category_downloads"
     }
 }
