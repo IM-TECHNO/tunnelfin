@@ -48,9 +48,6 @@ object Constants {
     const val PREF_SUBTITLE_STYLE = "pref_subtitle_style"
     const val PREF_STORAGE_LOCATION = "pref_storage_location"
     const val PREF_MEDIA_SEGMENT_ACTIONS = "pref_media_segment_actions"
-    const val PREF_CF_CLIENT_ID = "pref_cf_access_client_id"
-    const val PREF_CF_CLIENT_SECRET = "pref_cf_access_client_secret"
-    const val PREF_CUSTOM_HEADERS = "pref_custom_headers"
 
     // InputManager commands
     const val PLAYBACK_MANAGER_COMMAND_PLAY = "unpause"

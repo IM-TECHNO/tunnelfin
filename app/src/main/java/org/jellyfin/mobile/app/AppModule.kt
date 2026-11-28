@@ -64,7 +64,8 @@ private const val TS_SEARCH_PACKETS = 1800
 
 val applicationModule = module {
     single { AppPreferences(androidApplication()) }
-    single { CustomHeaders(get()) }
+    single { CustomHeaders(androidApplication()) }
+    single { WebViewProxy(androidApplication(), get(), get()) }
     single { OkHttpClient.Builder().addInterceptor(CustomHeadersInterceptor(get())).build() }
     single {
         val okHttpClient: OkHttpClient = get()
@@ -79,7 +80,7 @@ val applicationModule = module {
     single { AssHandler(AssRenderType.OVERLAY_OPEN_GL) }
 
     // Controllers
-    single { ApiClientController(get(), get(), get(), get(), get(), get()) }
+    single { ApiClientController(get(), get(), get(), get(), get()) }
 
     // Event handlers and channels
     single { ActivityEventHandler(get()) }
@@ -98,7 +99,7 @@ val applicationModule = module {
     fragment { PlayerFragment() }
 
     // Connection helper
-    single { ConnectionHelper(get(), get(), get()) }
+    single { ConnectionHelper(get(), get()) }
 
     // Media player helpers
     single { MediaSourceResolver(get()) }
@@ -138,8 +139,6 @@ val applicationModule = module {
             val baseUrlAuthority = apiClient.baseUrl?.toUri()?.authority
 
             if (dataSpec.uri.authority == baseUrlAuthority) {
-                // Custom headers (e.g. Cloudflare Access service token) are sent first so they can't override Authorization
-                customHeaders.allowUrl(apiClient.baseUrl)
                 val authorizationHeaderString = AuthorizationHeaderBuilder.buildHeader(
                     clientName = apiClient.clientInfo.name,
                     clientVersion = apiClient.clientInfo.version,

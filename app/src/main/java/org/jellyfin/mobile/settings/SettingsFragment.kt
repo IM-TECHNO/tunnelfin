@@ -16,7 +16,6 @@ import de.Maxr1998.modernpreferences.helpers.checkBox
 import de.Maxr1998.modernpreferences.helpers.defaultOnCheckedChange
 import de.Maxr1998.modernpreferences.helpers.defaultOnClick
 import de.Maxr1998.modernpreferences.helpers.defaultOnSelectionChange
-import de.Maxr1998.modernpreferences.helpers.editText
 import de.Maxr1998.modernpreferences.helpers.onClick
 import de.Maxr1998.modernpreferences.helpers.pref
 import de.Maxr1998.modernpreferences.helpers.screen
@@ -24,7 +23,10 @@ import de.Maxr1998.modernpreferences.helpers.singleChoice
 import de.Maxr1998.modernpreferences.preferences.CheckBoxPreference
 import de.Maxr1998.modernpreferences.preferences.choice.SelectionItem
 import org.jellyfin.mobile.R
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import org.jellyfin.mobile.app.AppPreferences
+import org.jellyfin.mobile.app.CustomHeaders
 import org.jellyfin.mobile.app.StorageManager
 import org.jellyfin.mobile.databinding.FragmentSettingsBinding
 import org.jellyfin.mobile.downloads.DownloadMethod
@@ -39,6 +41,7 @@ import org.koin.android.ext.android.inject
 class SettingsFragment : Fragment(), BackPressInterceptor {
 
     private val appPreferences: AppPreferences by inject()
+    private val customHeaders: CustomHeaders by inject()
     private val storageManager: StorageManager by inject()
 
     private val storageLocationPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -53,6 +56,24 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
         }
     }
 
+    private var pendingScan: ((String) -> Unit)? = null
+    private val qrScanner = registerForActivityResult(ScanContract()) { result ->
+        result.contents?.let { text -> pendingScan?.invoke(text) }
+        pendingScan = null
+    }
+    private val serverAccessDialogs: ServerAccessDialogs by lazy {
+        ServerAccessDialogs(this, customHeaders) { onResult ->
+            pendingScan = onResult
+            qrScanner.launch(
+                ScanOptions()
+                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setPrompt(getString(R.string.server_access_scan))
+                    .setBeepEnabled(false)
+                    .setOrientationLocked(false),
+            )
+        }
+    }
+
     private val settingsAdapter: PreferencesAdapter by lazy { PreferencesAdapter(buildSettingsScreen()) }
     private lateinit var startLandscapeVideoInLandscapePreference: CheckBoxPreference
     private lateinit var swipeGesturesPreference: CheckBoxPreference
@@ -64,6 +85,7 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
     private lateinit var networkBufferPreference: Preference
     private lateinit var externalPlayerChoicePreference: Preference
     private lateinit var downloadLocationPreference: Preference
+    private lateinit var serverAccessPreference: Preference
 
     init {
         Preference.Config.titleMaxLines = 2
@@ -256,17 +278,16 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
         categoryHeader(PREF_CATEGORY_CONNECTION) {
             titleRes = R.string.pref_category_connection
         }
-        editText(Constants.PREF_CF_CLIENT_ID) {
-            titleRes = R.string.pref_cf_client_id
-            summaryRes = R.string.pref_cf_client_id_summary
-        }
-        editText(Constants.PREF_CF_CLIENT_SECRET) {
-            titleRes = R.string.pref_cf_client_secret
-            summaryRes = R.string.pref_cf_client_secret_summary
-        }
-        editText(Constants.PREF_CUSTOM_HEADERS) {
-            titleRes = R.string.pref_custom_headers
-            summaryRes = R.string.pref_custom_headers_summary
+        serverAccessPreference = pref(PREF_SERVER_ACCESS) {
+            titleRes = R.string.pref_server_access_title
+            summary = serverAccessDialogs.summary()
+            onClick {
+                serverAccessDialogs.showList {
+                    summary = serverAccessDialogs.summary()
+                    requestRebind()
+                }
+                false
+            }
         }
         categoryHeader(PREF_CATEGORY_DOWNLOADS) {
             titleRes = R.string.pref_category_downloads
@@ -311,6 +332,7 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
         const val PREF_CATEGORY_MUSIC_PLAYER = "pref_category_music"
         const val PREF_CATEGORY_VIDEO_PLAYER = "pref_category_video"
         const val PREF_CATEGORY_CONNECTION = "pref_category_connection"
+        const val PREF_SERVER_ACCESS = "pref_server_access"
         const val PREF_CATEGORY_DOWNLOADS = "pref_category_downloads"
     }
 }

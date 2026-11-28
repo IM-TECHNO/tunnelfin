@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import org.jellyfin.mobile.R
-import org.jellyfin.mobile.app.CustomHeaders
 import org.jellyfin.mobile.ui.state.CheckUrlState
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.discovery.LocalServerDiscovery
@@ -18,7 +17,6 @@ import timber.log.Timber
 class ConnectionHelper(
     private val context: Context,
     private val jellyfin: Jellyfin,
-    private val customHeaders: CustomHeaders,
 ) {
     @Suppress("LongMethod")
     suspend fun checkServerUrl(enteredUrl: String): CheckUrlState {
@@ -28,9 +26,6 @@ class ConnectionHelper(
             jellyfin.discovery.getAddressCandidates(enteredUrl)
         }
         Timber.i("Address candidates are $candidates")
-
-        // Allow custom headers (e.g. Cloudflare Access) while probing these candidates
-        candidates.forEach { customHeaders.allowUrl(it) }
 
         // Find servers and classify them into groups.
         // BAD servers are collected in case we need an error message,

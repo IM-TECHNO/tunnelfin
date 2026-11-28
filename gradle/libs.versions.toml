@@ -45,6 +45,8 @@ compose-material-icons = "1.7.8"
 # Network
 jellyfin-sdk = "1.8.12"
 coil = "3.6.3"
+zxing-embedded = "4.3.0"
+zxing-core = "3.5.3"
 
 # Media
 androidx-media = "1.8.0"
@@ -123,6 +125,8 @@ compose-material-icons-extended = { group = "androidx.compose.material", name = 
 # Network
 jellyfin-sdk = { group = "org.jellyfin.sdk", name = "jellyfin-core", version.ref = "jellyfin-sdk" }
 coil = { group = "io.coil-kt.coil3", name = "coil", version.ref = "coil" }
+zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxing-embedded" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing-core" }
 coil-network = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 

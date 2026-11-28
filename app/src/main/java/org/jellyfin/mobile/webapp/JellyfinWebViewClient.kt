@@ -16,10 +16,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import okhttp3.OkHttpClient
 import org.jellyfin.mobile.MainViewModel
-import org.jellyfin.mobile.app.CustomHeaders
-import org.jellyfin.mobile.app.proxyWebViewRequest
+import org.jellyfin.mobile.app.WebViewProxy
 import org.jellyfin.mobile.data.entity.ServerEntity
 import org.jellyfin.mobile.utils.Constants
 import org.jellyfin.mobile.utils.initLocale
@@ -37,8 +35,7 @@ abstract class JellyfinWebViewClient(
     private val server: ServerEntity,
     private val assetsPathHandler: AssetsPathHandler,
     private val mainViewModel: MainViewModel,
-    private val customHeaders: CustomHeaders,
-    private val okHttpClient: OkHttpClient,
+    private val webViewProxy: WebViewProxy,
 ) : WebViewClientCompat() {
 
     abstract fun onConnectedToWebapp()
@@ -89,7 +86,7 @@ abstract class JellyfinWebViewClient(
                 null
             }
             // Forward everything else through OkHttp when custom headers (e.g. Cloudflare Access) are configured
-            else -> proxyWebViewRequest(customHeaders, okHttpClient, request)
+            else -> webViewProxy.intercept(request)
         }
     }
 

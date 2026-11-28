@@ -128,15 +128,6 @@ class AppPreferences(context: Context) {
     val exoPlayerNetworkBuffer: String
         get() = sharedPreferences.getString(Constants.PREF_EXOPLAYER_NETWORK_BUFFER, Constants.NETWORK_BUFFER_AUTO)!!
 
-    val cloudflareClientId: String
-        get() = sharedPreferences.getString(Constants.PREF_CF_CLIENT_ID, "").orEmpty()
-
-    val cloudflareClientSecret: String
-        get() = sharedPreferences.getString(Constants.PREF_CF_CLIENT_SECRET, "").orEmpty()
-
-    val customHeaders: String
-        get() = sharedPreferences.getString(Constants.PREF_CUSTOM_HEADERS, "").orEmpty()
-
     @ExternalPlayerPackage
     var externalPlayerApp: String
         get() = sharedPreferences.getString(Constants.PREF_EXTERNAL_PLAYER_APP, ExternalPlayerPackage.SYSTEM_DEFAULT)!!
