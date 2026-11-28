@@ -1,3 +1,62 @@
+# Tunnelfin
+
+**An unofficial fork of [Jellyfin for Android](https://github.com/jellyfin/jellyfin-android) that works with servers protected by Cloudflare Access (Zero Trust).**
+
+Upstream Jellyfin clients can't send custom HTTP headers, so a server behind a Cloudflare Tunnel plus an Access policy is unreachable from the app unless it is exposed publicly or you run a VPN. Tunnelfin adds per-server **service token** support, so the server can stay completely private and still be used from anywhere.
+
+## Features
+
+- **Cloudflare Access service tokens** (`CF-Access-Client-Id` / `CF-Access-Client-Secret`) plus arbitrary extra headers, configured **per server host**. Credentials are only ever sent to the host they belong to.
+- **Encrypted at rest** with a non-exportable AES-GCM key in the Android Keystore.
+- **Settings → Server access**: masked secret field, **Test** button that tells you *why* a connection fails (missing headers, rejected token, unreachable), and import via **clipboard** or **QR code**.
+- Works across the whole app: API calls, websocket, ExoPlayer video, downloads, images and the embedded web client.
+- **Fast and resilient web UI**: static web client files are cached on disk, so the app starts quickly on a poor connection and can show its interface when the server is briefly unreachable.
+- **Music that seeks and skips reliably**, with a small audio cache and background prefetch of the next track in the queue.
+
+## Setup
+
+1. In Cloudflare Zero Trust create a **service token** (Access → Service Auth).
+2. On the Access application for your Jellyfin hostname add a policy with action **Service Auth** that includes that token.
+3. Install the APK from the [releases page](../../releases).
+4. In the app open **Jellyfin Settings → Server access → Add server**, enter the host, then paste or scan the token and tap **Test**.
+
+### Import formats
+
+Both the clipboard and QR import accept any of these:
+
+```text
+tunnelfin://profile?host=jellyfin.example.com&id=<client-id>&secret=<client-secret>
+{"host":"jellyfin.example.com","clientId":"<client-id>","clientSecret":"<client-secret>"}
+CF-Access-Client-Id: <client-id>
+CF-Access-Client-Secret: <client-secret>
+<client-id> <client-secret>
+```
+
+## How it works
+
+| Layer | Approach |
+| --- | --- |
+| Jellyfin SDK API client and websocket | Shared OkHttp client with an interceptor that adds the host's headers |
+| ExoPlayer, downloads, image loading | Same client / data source wrapper |
+| Embedded web client | Page requests are proxied through OkHttp via `shouldInterceptRequest`; a document-start script adds the headers to `fetch` and `XMLHttpRequest`; GET responses for `/web/` assets are cached |
+| Music in the web client | Audio is fetched with the headers and played from a blob URL, because byte-range requests can't be served through the WebView request interceptor |
+
+Cloudflare Access does not issue a session cookie to service-token requests, so the headers have to accompany every request, which is why the WebView layer works the way it does.
+
+## Building
+
+```sh
+./gradlew assembleLibreDebug
+```
+
+Pushing a tag named `tunnelfin-v*` builds the APK in GitHub Actions and attaches it to a release.
+
+## Upstream
+
+This project follows [jellyfin/jellyfin-android](https://github.com/jellyfin/jellyfin-android) and is licensed under the same GPL-2.0 terms. It is not affiliated with or endorsed by the Jellyfin project.
+
+---
+
 <h1 align="center">Jellyfin for Android</h1>
 <h3 align="center">Part of the <a href="https://jellyfin.org">Jellyfin Project</a></h3>
 
