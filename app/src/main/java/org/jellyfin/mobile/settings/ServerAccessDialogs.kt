@@ -3,6 +3,7 @@ package org.jellyfin.mobile.settings
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.InputType
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -41,6 +42,7 @@ class ServerAccessDialogs(
     private val scanQr: (onResult: (String) -> Unit) -> Unit,
 ) {
     private val context: Context get() = fragment.requireContext()
+    private val themed: Context get() = ContextThemeWrapper(context, R.style.ThemeOverlay_Tunnelfin_Dialog)
 
     fun summary(): String {
         val count = customHeaders.all().size
@@ -54,7 +56,7 @@ class ServerAccessDialogs(
     fun showList(onChanged: () -> Unit) {
         val profiles = customHeaders.all()
         val items = profiles.map { it.host } + context.getString(R.string.server_access_add)
-        AlertDialog.Builder(context)
+        AlertDialog.Builder(themed)
             .setTitle(R.string.pref_server_access_title)
             .setItems(items.toTypedArray()) { _, index ->
                 showEditor(profiles.getOrNull(index), onChanged)
@@ -80,7 +82,7 @@ class ServerAccessDialogs(
             multiline = true,
         )
 
-        val status = TextView(context).apply {
+        val status = TextView(themed).apply {
             isVisible = false
             setPadding(0, dp(12), 0, 0)
         }
@@ -117,7 +119,7 @@ class ServerAccessDialogs(
             }
         }
 
-        val container = LinearLayout(context).apply {
+        val container = LinearLayout(themed).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), 0)
             addView(hostField.parentLayout())
@@ -125,7 +127,7 @@ class ServerAccessDialogs(
             addView(secretField.parentLayout())
             addView(extraField.parentLayout())
             addView(
-                LinearLayout(context).apply {
+                LinearLayout(themed).apply {
                     orientation = LinearLayout.HORIZONTAL
                     addView(pasteButton, weighted())
                     addView(scanButton, weighted())
@@ -135,9 +137,9 @@ class ServerAccessDialogs(
             addView(status)
         }
 
-        val builder = AlertDialog.Builder(context)
+        val builder = AlertDialog.Builder(themed)
             .setTitle(R.string.server_access_edit_title)
-            .setView(android.widget.ScrollView(context).apply { addView(container) })
+            .setView(android.widget.ScrollView(themed).apply { addView(container) })
             .setPositiveButton(R.string.server_access_save, null)
             .setNegativeButton(android.R.string.cancel, null)
         if (existing != null) builder.setNeutralButton(R.string.server_access_delete, null)
@@ -211,7 +213,7 @@ class ServerAccessDialogs(
         passwordToggle: Boolean = false,
         multiline: Boolean = false,
     ): TextInputEditText {
-        val layout = TextInputLayout(context).apply {
+        val layout = TextInputLayout(themed).apply {
             this.hint = context.getString(hint)
             if (passwordToggle) endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -233,7 +235,7 @@ class ServerAccessDialogs(
     private fun TextInputEditText.parentLayout(): View = parent.parent as View
 
     private fun button(text: Int, onClick: () -> Unit) = MaterialButton(
-        context,
+        themed,
         null,
         com.google.android.material.R.attr.materialButtonOutlinedStyle,
     ).apply {

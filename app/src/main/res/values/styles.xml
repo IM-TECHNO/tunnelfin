@@ -16,6 +16,12 @@
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
 
+    <!-- Material dialog theme (TextInputLayout / MaterialButton need a MaterialComponents theme) -->
+    <style name="ThemeOverlay.Tunnelfin.Dialog" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <item name="colorPrimary">@color/jellyfin_primary</item>
+        <item name="colorAccent">@color/jellyfin_accent</item>
+    </style>
+
     <!-- Settings theme -->
     <style name="AppTheme.Settings" />
 
